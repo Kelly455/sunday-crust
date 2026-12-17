@@ -7,6 +7,7 @@ if (form) {
   const errorEl = document.getElementById('formError');
   const successEl = document.getElementById('formSuccess');
   const pickupInput = document.getElementById('pickup');
+  const submitBtn = form.querySelector('button[type="submit"]');
 
   // ---------- helpers ----------
   const getQty = (input) => {
@@ -61,7 +62,7 @@ if (form) {
   });
 
   // ---------- submit ----------
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
 
     const total = calcTotal();
@@ -106,7 +107,32 @@ if (form) {
     });
 
     errorEl.hidden = true;
-    successEl.textContent = `Thanks, ${name}! Your $${total} order is confirmed for pickup on ${pretty}. (Demo only, no payment taken.)`;
+    successEl.textContent = `Thanks, ${name}! Your $${total} order is confirmed for pickup on ${pretty}.`;
+    sendOrder();
+        submitBtn.disabled = true;
+
+    let response;
+    try {
+      response = await fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { 'Accept': 'application/json' }
+      });
+    } catch (err) {
+      errorEl.textContent = 'Network error. Please check your connection and try again.';
+      errorEl.hidden = false;
+      submitBtn.disabled = false;
+      return;
+    }
+
+    submitBtn.disabled = false;
+
+    if (!response.ok) {
+      errorEl.textContent = 'Your order could not be sent. Please call us instead.';
+      errorEl.hidden = false;
+      return;
+    }
+
     successEl.hidden = false;
 
     form.reset();
@@ -114,4 +140,12 @@ if (form) {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     successEl.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
   });
+}
+
+function sendOrder() {
+  fetch(form.action, {
+    method: 'POST',
+    body: new FormData(form),
+    headers: { 'Accept': 'application/json' }
+  }).catch(() => {});
 }
